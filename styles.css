@@ -255,8 +255,8 @@ main { padding-top: 24px; }
   background: var(--raised); color: var(--text);
 }
 .stroke small { font-size: .68rem; color: var(--muted); }
-.stroke-d svg, .stroke-b svg { color: var(--accent-2); }
-.stroke-u svg { color: var(--accent); }
+.gesture-d { color: #0879dc; }
+.gesture-u { color: #8952da; }
 .stroke-x svg { color: var(--accent-3); }
 .stroke-rest svg { color: var(--muted); }
 .interactive-score .stroke svg { width: 28px; height: 28px; }
@@ -269,15 +269,15 @@ main { padding-top: 24px; }
 .card-media .stroke-d, .card-media .stroke-b { background: #0084ff17; }
 .card-media .stroke-u { background: #6c35de17; }
 .card-media .stroke-x { background: #e8187617; }
-.card-media .stroke-d svg, .card-media .stroke-b svg { color: #0062c4; }
-.card-media .stroke-u svg { color: #6c35de; }
 .card-media .stroke-x svg { color: #bb0957; }
 .card-media .stroke-rest svg { color: #8a7aa8; }
 .stroke.playing, .tab-grid .tab-event.playing {
   background: var(--accent); color: var(--accent-ink); border-color: transparent;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
 }
-.stroke.playing svg, .stroke.playing small { color: inherit; }
+.stroke-d.playing, .stroke-u.playing { background: var(--raised); }
+.stroke.playing small { color: inherit; }
+.stroke-d.playing small, .stroke-u.playing small { color: var(--text); }
 
 /* ============ Tablature ============ */
 .tab-bars { display: flex; flex-direction: column; gap: 10px; }
@@ -337,6 +337,9 @@ main { padding-top: 24px; }
 .interactive-score details .notation { margin-top: 10px; }
 .notation { padding: clamp(8px, 2vw, 18px); background: var(--paper); border-radius: var(--radius-sm); overflow: hidden; }
 .notation img { display: block; width: 100%; height: auto; }
+.rhythm-staff { display: block; max-width: 100%; height: auto; color: var(--paper-ink); }
+.rhythm-staff text { fill: currentColor; stroke: none; font: 700 13px var(--body); }
+.rhythm-staff .gesture-x { stroke: #bb0957; }
 
 .chords { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
 .chord {

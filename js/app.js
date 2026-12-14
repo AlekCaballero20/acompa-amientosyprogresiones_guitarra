@@ -47,7 +47,7 @@
     '-': ['Pausa', 'M7 12h10'],
     b: ['Bajo con el pulgar', null]
   };
-  const rhythmIcon = key => key === 'b' ? '<b class="bass-letter" aria-hidden="true">B</b>' : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${rhythmSymbols[key][1]}"/></svg>`;
+  const rhythmIcon = key => key === 'b' ? '<b class="bass-letter" aria-hidden="true">B</b>' : `<svg class="gesture-${key === '-' ? 'rest' : key}" viewBox="0 0 24 24" aria-hidden="true"><path d="${rhythmSymbols[key][1]}"/></svg>`;
   const directionIcon = side => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${side === 'prev' ? 'm14 6-6 6 6 6' : 'm10 6 6 6-6 6'}"/></svg>`;
 
   function renderPattern(e, interactive) {
@@ -75,23 +75,54 @@
           return `<span class="tab-cell">${fret && /[0-9x]/.test(fret) ? `<b>${fret}</b>` : ''}</span>`;
         }).join('');
         const marker = rest ? '—' : event.tied ? '⌒' : event.direction ? rhythmIcon(event.direction) : '';
+        const direction = event.direction ? ` · ${rhythmSymbols[event.direction][0]}` : '';
         return preview
           ? `<span class="tab-event">${cells}</span>`
-          : `<button type="button" class="tab-event" data-tab-step="${step}" aria-label="${label}" title="${label}"><span class="tab-marker">${marker}</span>${cells}</button>`;
+          : `<button type="button" class="tab-event" data-tab-step="${step}" aria-label="${label}${direction}" title="${label}${direction}"><span class="tab-marker">${marker}</span>${cells}</button>`;
       }).join('');
       return `<section class="tab-bar"><h3>${bar.name}</h3><div class="tab-grid" style="--steps:${bar.events.length}"><div class="tab-strings">${strings.map(name => `<span>${name}</span>`).join('')}</div>${columns}</div></section>`;
     }).join('')}</div>`;
   }
 
+  function renderRhythmStaff(e, pattern) {
+    const stepsPerLine = 8;
+    const lines = Array.from({length: Math.ceil(pattern.length / stepsPerLine)}, (_, i) =>
+      pattern.slice(i * stepsPerLine, (i + 1) * stepsPerLine));
+    const chords = e.chordsEs.length ? e.chordsEs : [''];
+    return chords.flatMap(chord => lines.map((line, lineIndex) => {
+      const lastLine = lineIndex === lines.length - 1;
+      const end = 65 + (line.length - 1) * 37;
+      const staff = [31, 38, 45, 52, 59].map(y => `<path d="M2 ${y}H${lastLine ? end + 4 : 328}"/>`).join('');
+      const notes = [...line].map((key, i) => {
+        const head = key === 'x' ? '<path d="m-3 42 6 6m0-6-6 6"/>'
+          : key === 'b' ? '<ellipse cy="45" rx="4" ry="2.8" transform="rotate(-20 0 45)" fill="currentColor"/>'
+          : '<path d="m-4 47 7-7 2 3-7 7z" fill="currentColor"/>';
+        const note = key === '-' ? '<path d="m0 31 4 8-5 6 5 6q-7-2-3 5" stroke-width="2.5"/>'
+          : `${head}<path d="M3 44V23"/>`;
+        const gesture = key === '-' ? '' : key === 'b'
+          ? '<text x="0" y="79" text-anchor="middle">B</text>'
+          : `<g class="gesture-${key}" transform="translate(-9 63) scale(.75)"><path d="${rhythmSymbols[key][1]}" stroke-width="2.5"/></g>`;
+        return `<g transform="translate(${44 + i * 37})">${note}${gesture}</g>`;
+      }).join('');
+      const description = [...line].map(key => rhythmSymbols[key][0]).join(', ');
+      return `<svg class="rhythm-staff" width="330" height="84" viewBox="0 0 330 84" role="img" aria-label="${esc([chord, description].filter(Boolean).join('. '))}">
+        <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <g opacity=".55">${staff}</g><path d="M2 31V59m11-21v14m5-14v14" stroke-width="2"/>
+          ${notes}${lastLine ? `<path d="M${end} 31V59m4-28v28" stroke-width="1.8"/>` : ''}
+        </g>${lineIndex === 0 && chord ? `<text x="38" y="15">${esc(chord)}</text>` : ''}
+      </svg>`;
+    })).join('');
+  }
+
   function renderNotation(e) {
     const pattern = rhythmPatterns[e.id];
     const bars = tablatures[e.id];
-    const original = `<section class="panel score-panel"><div class="panel-title"><h3>Partitura</h3><small>Notación del ejercicio</small></div><div class="notation"><img src="${e.image}" alt="Partitura del ejercicio ${e.id}"></div></section>`;
-    if (!pattern && !bars) return original;
+    const score = `<section class="panel score-panel"><div class="panel-title"><h3>${pattern ? 'Partitura rítmica' : 'Partitura'}</h3>${pattern ? '<small>Un símbolo por pulso · B = bajo con el pulgar</small>' : ''}</div><div class="notation">${pattern ? renderRhythmStaff(e, pattern) : `<img src="${e.image}" alt="Partitura y tablatura del ejercicio ${e.id}">`}</div></section>`;
+    if (!pattern && !bars) return score;
     return `<section class="panel interactive-score"><div class="panel-title"><h3>${bars ? `Tablatura · ${bars.meter}` : 'Patrón de rasgueo'}</h3><button class="primary" id="playScore">Escuchar</button></div>
       ${bars ? renderTab(bars.bars) : renderPattern(e, true)}
       <p>${bars ? 'Toca una columna para escuchar la nota o el acorde.' : 'Toca un símbolo para escucharlo. La demostración usa un paso por pulso.'}</p>
-      </section>${original}`;
+      </section>${score}`;
   }
 
   let scoreTimer;
